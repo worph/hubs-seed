@@ -1,6 +1,6 @@
 {
   "name": "hubs-seed",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Idempotent default-content seeder for self-hosted Hubs (Reticulum) deployments",
   "type": "module",
   "main": "src/seed.js",

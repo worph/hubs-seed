@@ -4,6 +4,8 @@ Idempotent default-content seeder for self-hosted [Hubs](https://github.com/Hubs
 
 A fresh Hubs install ships with no default scene, no logo, and no app name — clicking "Create Room" lands users in an empty void. `hubs-seed` runs once after `docker compose up`, uploads a sane default scene, promotes it to be picked by `Hub.create`, and sets the app logo + name. Re-runs are no-ops.
 
+Latest tag: **`ghcr.io/worph/hubs-seed:1.0.0`**.
+
 ## What you get out of the box
 
 The image bundles a CC0 default — Quaternius's *Outdoor Market* (~1.2 MB GLB, open-air plaza). Override any of it via env vars; everything is optional.
@@ -18,7 +20,7 @@ docker run --rm \
   -e RET_INTERNAL_URL=https://hubs-reticulum:4000 \
   -e RET_PUBLIC_URL=https://hubs.example.com \
   -e APP_EMAIL=admin@example.com \
-  ghcr.io/worph/hubs-seed:0.1.0
+  ghcr.io/worph/hubs-seed:1.0.0
 ```
 
 That's the whole bootstrap on a "turkey-style" Reticulum deployment (the standard `Hubs-Foundation/reticulum` image with `TURKEY_MODE=1`).
