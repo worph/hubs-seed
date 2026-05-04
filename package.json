@@ -1,0 +1,14 @@
+{
+  "name": "hubs-seed",
+  "version": "0.1.0",
+  "description": "Idempotent default-content seeder for self-hosted Hubs (Reticulum) deployments",
+  "type": "module",
+  "main": "src/seed.js",
+  "scripts": {
+    "start": "node src/seed.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
