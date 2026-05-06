@@ -3,19 +3,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { optEnv, requireEnv } from "./lib/env.js";
+import { makeLog } from "./lib/log.js";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = resolve(__dirname, "..", "assets");
-
-const optEnv = (k, fallback = "") => {
-  const v = process.env[k];
-  return v === undefined || v === "" ? fallback : v;
-};
-
-const requireEnv = (k) => {
-  const v = process.env[k];
-  if (!v) throw new Error(`Missing required env var: ${k}`);
-  return v;
-};
 
 const RET_INTERNAL = optEnv("RET_INTERNAL_URL", "https://hubs-reticulum:4000");
 
@@ -57,7 +49,7 @@ const POLL_TIMEOUT_MS = 5 * 60_000;
 // Reticulum's internal cert is self-signed.
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
-const log = (...a) => console.log("[seed]", ...a);
+const log = makeLog("seed");
 
 let ADMIN_TOKEN = "";
 

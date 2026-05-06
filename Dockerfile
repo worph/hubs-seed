@@ -4,5 +4,6 @@ WORKDIR /app
 COPY package.json ./
 COPY src ./src
 COPY assets ./assets
+COPY templates ./templates
 
-ENTRYPOINT ["node", "src/seed.js"]
+ENTRYPOINT ["node", "src/main.js"]

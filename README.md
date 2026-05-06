@@ -1,16 +1,57 @@
 # hubs-seed
 
-Idempotent default-content seeder for self-hosted [Hubs](https://github.com/Hubs-Foundation) (Reticulum) deployments.
+Provisioning toolkit for self-hosted [Hubs](https://github.com/Hubs-Foundation) (Reticulum) deployments. Two subcommands:
 
-A fresh Hubs install ships with no default scene, no logo, and no app name — clicking "Create Room" lands users in an empty void. `hubs-seed` runs once after `docker compose up`, uploads a sane default scene, promotes it to be picked by `Hub.create`, and sets the app logo + name. Re-runs are no-ops.
+- **`bootstrap`** — generates Phoenix/Guardian/PostgREST secrets, an RSA permissions keypair, and the `docker-compose .env` file. Replaces a host-side `install.sh`. Runs *before* the stack starts.
+- **`seed`** — waits for `reticulum/health`, mints an admin token, uploads the default scene, sets the app logo + name. Runs *after* the stack is healthy.
 
-Latest tag: **`ghcr.io/worph/hubs-seed:1.0.0`**.
+Latest tag: **`ghcr.io/worph/hubs-seed:2.0.0`**.
 
 ## What you get out of the box
 
 The image bundles a CC0 default — Quaternius's *Outdoor Market* (~1.2 MB GLB, open-air plaza). Override any of it via env vars; everything is optional.
 
-## Quick start
+## bootstrap
+
+Generates secrets and writes them to a docker-compose `.env`. Idempotent: existing secrets are preserved across re-runs, but framework-passthrough vars (`APP_DOMAIN`, `APP_PUBLIC_IP_DASH`, ...) are *always* refreshed from the current environment.
+
+```bash
+docker run --rm \
+  -v /DATA/AppData/hubs:/data/hubs \
+  -v /DATA/AppData/casaos/apps/hubs:/data/compose \
+  -e APP_DOMAIN -e APP_PUBLIC_IP_DASH -e APP_PUBLIC_IPV4 \
+  -e APP_EMAIL -e PUID -e PGID \
+  ghcr.io/worph/hubs-seed:2.0.0 bootstrap
+```
+
+Writes:
+
+| Path | Contents |
+|---|---|
+| `/data/compose/.env` | docker-compose env file (framework vars + secrets) |
+| `/data/hubs/perms.key.pem` | RSA private key (Reticulum permissions service) |
+| `/data/hubs/perms.pub.pem` | RSA public key |
+| `/data/hubs/config.toml.template` | Reticulum config template (bundled in image) |
+
+Re-running on an existing install:
+- preserves every secret already in `.env` (DB password, Phoenix/Guardian/PostgREST keys);
+- preserves the existing keypair (regenerating would invalidate Guardian tokens);
+- always refreshes `APP_DOMAIN`/`APP_PUBLIC_IP_DASH`/`APP_PUBLIC_IPV4`/`APP_EMAIL`/`PUID`/`PGID` — these are passthroughs from the framework's shell env, and on redeploy the framework is the source of truth;
+- always rewrites `config.toml.template` (so template fixes ship via image upgrades).
+
+### bootstrap environment
+
+| Var | Default | Notes |
+|---|---|---|
+| `APP_DOMAIN` | `""` | Customer-facing host root (e.g. `wisera.inojob.com`). Written into `.env` so docker-compose's `--env-file` pass doesn't shadow it with empty at deploy time. |
+| `APP_PUBLIC_IP_DASH` | `""` | Server public IPv4 with `.` → `-` (e.g. `185-194-219-244`). Required for the Caddy `hubs-<ip>.nip.io` vhost the Cloudflare Worker rewrites Host to. |
+| `APP_PUBLIC_IPV4` | `""` | Same IP, dotted. |
+| `APP_EMAIL` | `""` | Reticulum `admin_email`. Required by the `seed` step too. |
+| `PUID` / `PGID` | `1000` / `1000` | Host UID/GID for the secrets and templates so the runtime container (which runs as PUID) can read them. |
+| `HUBS_APP_DIR` | `/data/hubs` | Override for CI/test only. |
+| `HUBS_COMPOSE_DIR` | `/data/compose` | Override for CI/test only. |
+
+## seed
 
 ```bash
 docker run --rm \
@@ -20,10 +61,12 @@ docker run --rm \
   -e RET_INTERNAL_URL=https://hubs-reticulum:4000 \
   -e RET_PUBLIC_URL=https://hubs.example.com \
   -e APP_EMAIL=admin@example.com \
-  ghcr.io/worph/hubs-seed:1.0.0
+  ghcr.io/worph/hubs-seed:2.0.0 seed
 ```
 
-That's the whole bootstrap on a "turkey-style" Reticulum deployment (the standard `Hubs-Foundation/reticulum` image with `TURKEY_MODE=1`).
+That's the whole content seed on a "turkey-style" Reticulum deployment (the standard `Hubs-Foundation/reticulum` image with `TURKEY_MODE=1`).
+
+> Calling the image without a subcommand defaults to `seed`, for back-compat with `post-install-cmd` blocks pinned to `1.x`.
 
 ## How it works
 
